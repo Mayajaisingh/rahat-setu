@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: rahat-setu
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: NODE_ENV
+        value: production
+      - key: DB_PATH
+        value: /tmp/rahat_setu.db
+      - key: TERMINAL_PIN
+        value: "2027"
+      # Blank → SIMULATED_OUTBOX mode. Set to your OpenWA gateway URL to send real WhatsApp messages.
+      - key: OPENWA_BASE_URL
+        sync: false
+      - key: OPENWA_SESSION_ID
+        value: rahat-setu-bot
+      - key: OPENWA_API_KEY
+        sync: false
+      - key: OPENWA_WEBHOOK_SECRET
+        sync: false
+      - key: OPENWA_DEMO_RECIPIENT_OVERRIDE
+        sync: false
+      # Optional: APP_BASE_URL defaults to Render's RENDER_EXTERNAL_URL.
+      - key: APP_BASE_URL
+        sync: false
