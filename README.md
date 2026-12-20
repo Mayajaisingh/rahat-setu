@@ -320,8 +320,8 @@ These are **PoC numbers on synthetic seed data and a model of travel times**, no
 ## 7. Demo and Pitch Links
 
 - 💻 **Source repository:** https://github.com/Mayajaisingh/rahat-setu
-- 🎬 **2-minute demo video:** _<add YouTube / Drive link here>_
-- 📊 **10-slide pitch deck:** _<add Google Slides / PDF link here>_
+- 🎬 **2-minute demo video:** https://drive.google.com/file/d/1aVMpJl91RXnR8hWVSlMoLaCuGlFujvNI/view
+- 📊 **10-slide pitch deck:** https://canva.link/ywwjb05953e6pkl
 - 🌐 **Live deployment (Render):** _<add https://rahat-setu.onrender.com link here>_
 
 ---
