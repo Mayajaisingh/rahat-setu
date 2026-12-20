@@ -243,6 +243,23 @@ If OpenWA is down, times out, or returns an error, the message is still saved wi
 
 ⚠️ All readiness flags, bed counts, phone numbers and people are **illustrative demo data**, not live hospital status or real contacts. Set `OPENWA_DEMO_RECIPIENT_OVERRIDE` before going live so no fictional number gets a message.
 
+### Components list with cost
+
+RAHAT-Setu is software-only and needs no special hardware: bystanders, police and hospitals use the phones and PCs they already have. Every library is open source. The only running costs are hosting and one WhatsApp number.
+
+| Component | Purpose | PoC cost | Pilot estimate (1 city) |
+|---|---|---|---|
+| Node.js app (Express, Socket.io, SQLite, React SPA) | All 5 dashboards, routing engine, API | ₹0 (open source) | ₹0 |
+| Render.com web service | Hosting with HTTPS (needed for browser GPS/camera) | ₹0 (free tier; sleeps when idle) | ~₹600/month (Starter, US$7) |
+| rmyndharis/OpenWA gateway | WhatsApp send/receive API | ₹0 (self-hosted via Docker on a laptop) | ~₹500–1,000/month for a small 1–2 GB VPS |
+| WhatsApp-linked phone number | Sender identity for OpenWA | Existing personal number | ~₹200–300/month (prepaid SIM) |
+| OpenStreetMap tiles + OSRM routing | Maps and road geometry | ₹0 (public servers, fair-use) | ₹0–₹2,000/month for a commercial tile/routing provider at scale |
+| Tesseract.js OCR, Web Speech API, html5-qrcode | OCR, voice note, QR scan, all in the browser | ₹0 | ₹0 |
+| Rahat-Pass QR helmet sticker / ID-card print | Physical QR for offline scanning | ₹0 (PNG download) | ~₹3–5 per waterproof sticker; ₹0 when printed on existing company/college ID cards |
+| **Total** | | **₹0** | **≈ ₹1,300–3,900/month + ~₹4 per printed sticker** |
+
+Prices are indicative public list prices (December 2026, ~₹85/US$) and will vary by provider.
+
 ---
 
 ## 6. Results & Honest Failure Analysis
@@ -258,9 +275,25 @@ If OpenWA is down, times out, or returns an error, the message is still saved wi
 | Polytrauma safeguard | Chose RGGGH (Chennai) / AIIMS BBSR (Bhubaneswar) Level-1 Govt trauma centres (`govtPriority: true`) in **every** polytrauma scenario | All were reachable within the Golden Hour |
 | Low-bandwidth packet | **≈ 400–600 B** JSON (GPS + severity + Rahat-ID + transcript), well under the 2 KB budget | Byte counter in the triage UI; the photo is queued separately via `/photo` |
 | Full 8-step demo | 17 WhatsApp messages across 6 recipient roles; eDAR → GREEN flip seen on the ER screen in < 50 ms | 1-Click Demo, browser-verified |
-| Automated tests | `npm test`: **8 / 8 passing** | `tests/rahat.test.js` |
+| Automated tests | `npm test`: **9 / 9 passing** | `tests/rahat.test.js` (see below) |
 
 These are **PoC numbers on synthetic seed data and a model of travel times**, not field trials. Real ETAs need live traffic (e.g. Mappls/Google) and real-time readiness feeds from hospitals.
+
+### Test conditions
+
+- **Hardware/software:** Windows 11 laptop, Node.js 22.12, production build (`npm run build && npm start`), Chromium browser, local network. WhatsApp ran in `SIMULATED_OUTBOX` mode, with no OpenWA phone linked.
+- **Location:** no real GPS on the test desktop, so the three location presets were used (Kathipara, Perungudi OMR, Rasulgarh).
+- **Automated suite (`npm test`, uses an in-memory database), 9 tests:**
+  1. The page sends a `Referrer-Policy` that lets OpenStreetMap tiles load.
+  2. Indian numbers are normalised to the OpenWA `91XXXXXXXXXX@c.us` format, and invalid numbers are rejected.
+  3. With OpenWA off, messages fall back to `SIMULATED_OUTBOX` and are saved.
+  4. Webhooks with a valid HMAC signature are accepted and forged ones rejected.
+  5. A moderate injury goes to an empanelled hospital with a working CT.
+  6. A critical injury in heavy traffic gets a midway rendezvous that saves time.
+  7. Polytrauma goes to a Level-1 Govt trauma centre.
+  8. Switching off a hospital's CT changes the chosen hospital.
+  9. End-to-end: 112 call → GPS → triage → police deep link → arrival (AMBER) → a `VERIFY` reply from an unregistered number is rejected → the officer's `VERIFY` issues the eDAR (GREEN) → a duplicate webhook is ignored.
+- **Manual browser walkthrough:** all 5 dashboards, the 1-Click Demo, QR/plate lookup, Snap-Any-Clue OCR on a sample Swiggy badge, the downloadable lock-screen card, and bulk institutional passes.
 
 ### Where it fails, and the mitigations built in
 
@@ -272,6 +305,7 @@ These are **PoC numbers on synthetic seed data and a model of travel times**, no
 | **Unregistered citizens** (no Rahat-Pass) | The 112 call has no profile, no blood group and no NOK. | **Unregistered caller** path: the case is still created and the triage link still sent. **Snap-Any-Clue OCR** matches plates, company/college IDs and gig-fleet uniforms against the **Institutional 24x7 Escalation Directory**, then WhatsApps that SOS desk to find the family in under 5 minutes. Cashless care still starts AMBER at T=0. |
 | **OpenWA / WhatsApp outage, or an unlinked phone** | Messages aren't delivered. | Automatic **SIMULATED_OUTBOX** fallback with the error recorded. The UI drawer shows exactly what would have gone out. Configurable timeout (`OPENWA_TIMEOUT_MS`). |
 | **Spoofed `VERIFY` replies** | Someone tries to unlock cashless care without police confirmation. | Only phone numbers registered in `police_officers` can verify. Webhooks can require an **HMAC signature**, and duplicate deliveries are dropped by idempotency key. |
+| **Public map tiles blocked or rate-limited** | OpenStreetMap's volunteer tile servers return "403 Access blocked" if the page hides its Referer or traffic is heavy. The map turns grey. | The app sends `Referrer-Policy: strict-origin-when-cross-origin` and uses the official `tile.openstreetmap.org` URL, as OSM's tile policy requires. Routing, alerts and the eDAR flow don't depend on map tiles. A production rollout should switch to a commercial or self-hosted tile provider. |
 | **Stale hospital readiness** | Routing trusts toggles that no longer match reality. | Toggles are timestamped and broadcast live. A real deployment needs HMIS integration or a mandatory shift-change refresh. *Known gap in this PoC.* |
 
 **Known PoC limitations, stated honestly:**
@@ -285,6 +319,7 @@ These are **PoC numbers on synthetic seed data and a model of travel times**, no
 
 ## 7. Demo and Pitch Links
 
+- 💻 **Source repository:** https://github.com/Mayajaisingh/rahat-setu
 - 🎬 **2-minute demo video:** _<add YouTube / Drive link here>_
 - 📊 **10-slide pitch deck:** _<add Google Slides / PDF link here>_
 - 🌐 **Live deployment (Render):** _<add https://rahat-setu.onrender.com link here>_
